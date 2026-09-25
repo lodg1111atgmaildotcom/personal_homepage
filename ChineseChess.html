@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="中國象棋線上對弈 - 完整規則實現，支援悔棋與重做，雙人同機對弈。">
+    <title>中國象棋 | 陳煒康</title>
+    <link rel="canonical" href="https://otischan.dev/ChineseChess.html">
+    <meta name="robots" content="index, follow">
+    <link rel="icon" type="image/webp" href="profilepic.webp">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@600;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #c0392b;
+            --primary-dark: #a93226;
+            --board-bg: #f5d9a8;
+            --board-line: #8b5a2b;
+            --bg: #ffffff;
+            --card: #f9f9f9;
+            --text: #1a1a1a;
+            --text-2: #555555;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Noto Sans SC', -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+        header {
+            background: var(--card);
+            border-bottom: 2px solid var(--primary);
+            padding: 12px 0;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        header .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .site-title { font-size: 1.2rem; font-weight: 700; color: var(--primary); }
+        .nav-link {
+            color: var(--text-2);
+            text-decoration: none;
+            font-size: .95rem;
+            padding: 6px 12px;
+            border-radius: 6px;
+            transition: .2s;
+        }
+        .nav-link:hover { background: var(--primary); color: #fff; }
+
+        main {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 24px 16px 48px;
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 28px;
+            align-items: start;
+        }
+        @media (max-width: 880px) {
+            main { grid-template-columns: 1fr; }
+        }
+
+        /* Board */
+        .board-wrap {
+            background: var(--card);
+            border: 1px solid #eee;
+            border-radius: 14px;
+            padding: 16px;
+            box-shadow: 0 6px 24px rgba(0,0,0,.08);
+        }
+        canvas#board {
+            display: block;
+            width: 100%;
+            max-width: 520px;
+            height: auto;
+            touch-action: manipulation;
+            cursor: pointer;
+        }
+
+        /* Side panel */
+        .panel {
+            background: var(--card);
+            border: 1px solid #eee;
+            border-radius: 14px;
+            padding: 20px;
+            box-shadow: 0 6px 24px rgba(0,0,0,.08);
+        }
+        .status {
+            font-size: 1.15rem;
+            font-weight: 600;
+            padding: 12px 14px;
+            border-radius: 10px;
+            background: #fff;
+            border: 1px solid #eee;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+        .status.red { color: var(--primary); border-color: var(--primary); }
+        .status.black { color: #222; border-color: #222; }
+        .status.win { background: var(--primary); color: #fff; border-color: var(--primary-dark); }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .btn {
+            font-family: inherit;
+            font-size: .95rem;
+            font-weight: 500;
+            padding: 10px 8px;
+            border: 1px solid var(--primary);
+            background: #fff;
+            color: var(--primary);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: .15s;
+        }
+        .btn:hover:not(:disabled) { background: var(--primary); color: #fff; }
+        .btn:disabled { opacity: .35; cursor: not-allowed; }
+        .btn.primary { background: var(--primary); color: #fff; }
+        .btn.primary:hover { background: var(--primary-dark); }
+
+        .movelist h3 {
+            font-size: 1rem;
+            margin-bottom: 8px;
+            color: var(--text-2);
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 6px;
+        }
+        #moves {
+            max-height: 320px;
+            overflow-y: auto;
+            background: #fff;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            padding: 8px;
+            font-size: .92rem;
+        }
+        #moves table { width: 100%; border-collapse: collapse; }
+        #moves td { padding: 3px 6px; }
+        #moves tr.future { color: #aaa; }
+        #moves td.mv { cursor: pointer; border-radius: 4px; }
+        #moves td.mv:hover { background: #f0e6d8; }
+        #moves td.mv.current { background: var(--primary); color: #fff; font-weight: 600; }
+        .move-num { color: var(--text-2); width: 2em; text-align: right; }
+
+        .legend { margin-top: 14px; font-size: .82rem; color: var(--text-2); line-height: 1.7; }
+        footer { text-align: center; padding: 20px; color: var(--text-2); font-size: .85rem; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <span class="site-title">中國象棋</span>
+            <nav aria-label="導航">
+                <a class="nav-link" href="ChanWaiHong.html">返回主頁</a>
+                <a class="nav-link" href="/">English</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <div class="board-wrap">
+            <canvas id="board" width="540" height="600" aria-label="中國象棋棋盤"></canvas>
+        </div>
+
+        <aside class="panel">
+            <div id="status" class="status red" role="status" aria-live="polite">紅方先行</div>
+            <div class="controls">
+                <button class="btn" id="btnUndo" disabled>悔棋 ↩</button>
+                <button class="btn" id="btnRedo" disabled>重做 ↪</button>
+                <button class="btn" id="btnFlip">翻轉棋盤</button>
+                <button class="btn primary" id="btnNew">重新開局</button>
+            </div>
+            <div class="movelist">
+                <h3>棋譜（點擊可跳轉）</h3>
+                <div id="moves"></div>
+            </div>
+            <div class="legend">
+                完整規則：將帥不出九宮且不可照面、士走斜線不出宮、相走田不過河（塞象眼）、
+                馬走日（蹩馬腿）、車走直線、炮隔一子吃子、兵卒過河後可橫行且只進不退。
+                將軍必須應將，被將死或無子可動即判負。悔棋後走新着法會取代原有後續走法（單一變化樹）。
+            </div>
+        </aside>
+    </main>
+
+    <footer>© 2026 陳煒康 · 中國象棋</footer>
+
+    <script>
+    'use strict';
+    /* ============================================================
+       中國象棋 - 完整規則 + 單一走法樹（悔棋/重做）
+       Board model: board[row][col], row 0 = 黑方底線(上方), row 9 = 紅方底線(下方)
+       Piece: { c: 'r'|'b', t: 'K','A','E','H','R','C','P' }
+       ============================================================ */
+
+    const COLS = 9, ROWS = 10;
+    const NAMES = {
+        r: { K: '帥', A: '仕', E: '相', H: '傌', R: '俥', C: '炮', P: '兵' },
+        b: { K: '將', A: '士', E: '象', H: '馬', R: '車', C: '砲', P: '卒' }
+    };
+
+    const RED = 'r', BLACK = 'b';
+    const opponent = c => c === RED ? BLACK : RED;
+
+    function initialBoard() {
+        const b = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+        const back = ['R','H','E','A','K','A','E','H','R'];
+        for (let c = 0; c < COLS; c++) {
+            b[0][c] = { c: BLACK, t: back[c] };
+            b[9][c] = { c: RED,   t: back[c] };
+        }
+        b[2][1] = { c: BLACK, t: 'C' }; b[2][7] = { c: BLACK, t: 'C' };
+        b[7][1] = { c: RED,   t: 'C' }; b[7][7] = { c: RED,   t: 'C' };
+        for (const c of [0,2,4,6,8]) {
+            b[3][c] = { c: BLACK, t: 'P' };
+            b[6][c] = { c: RED,   t: 'P' };
+        }
+        return b;
+    }
+
+    const cloneBoard = b => b.map(row => row.map(p => p ? { c: p.c, t: p.t } : null));
+
+    function inBoard(r, c) { return r >= 0 && r < ROWS && c >= 0 && c < COLS; }
+
+    function inPalace(color, r, c) {
+        if (c < 3 || c > 5) return false;
+        return color === RED ? (r >= 7 && r <= 9) : (r >= 0 && r <= 2);
+    }
+    function crossedRiver(color, r) {
+        return color === RED ? r <= 4 : r >= 5;
+    }
+
+    /* ---------- 走法生成 ---------- */
+
+    // Pseudo-legal moves for a piece at (r,c) on board b (does NOT check own-king safety)
+    function pseudoMoves(b, r, c) {
+        const p = b[r][c];
+        if (!p) return [];
+        const moves = [];
+        const add = (tr, tc) => {
+            if (!inBoard(tr, tc)) return;
+            const t = b[tr][tc];
+            if (!t || t.c !== p.c) moves.push([tr, tc]);
+        };
+
+        switch (p.t) {
+            case 'K': {
+                for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+                    const tr = r + dr, tc = c + dc;
+                    if (inPalace(p.c, tr, tc)) add(tr, tc);
+                }
+                // 飛將：同一直線無阻隔可直接吃對方將帥
+                let nr = r + (p.c === RED ? -1 : 1);
+                const step = p.c === RED ? -1 : 1;
+                while (inBoard(nr, c)) {
+                    if (b[nr][c]) {
+                        if (b[nr][c].t === 'K' && b[nr][c].c !== p.c) moves.push([nr, c]);
+                        break;
+                    }
+                    nr += step;
+                }
+                break;
+            }
+            case 'A': {
+                for (const [dr, dc] of [[1,1],[1,-1],[-1,1],[-1,-1]]) {
+                    const tr = r + dr, tc = c + dc;
+                    if (inPalace(p.c, tr, tc)) add(tr, tc);
+                }
+                break;
+            }
+            case 'E': {
+                for (const [dr, dc] of [[2,2],[2,-2],[-2,2],[-2,-2]]) {
+                    const tr = r + dr, tc = c + dc;
+                    const er = r + dr / 2, ec = c + dc / 2; // 象眼
+                    if (!inBoard(tr, tc)) continue;
+                    if (p.c === RED && tr < 5) continue;  // 不過河
+                    if (p.c === BLACK && tr > 4) continue;
+                    if (b[er][ec]) continue;              // 塞象眼
+                    add(tr, tc);
+                }
+                break;
+            }
+            case 'H': {
+                const legs = [
+                    [-2,-1, -1,0], [-2,1, -1,0], [2,-1, 1,0], [2,1, 1,0],
+                    [-1,-2, 0,-1], [1,-2, 0,-1], [-1,2, 0,1], [1,2, 0,1]
+                ];
+                for (const [dr, dc, lr, lc] of legs) {
+                    const tr = r + dr, tc = c + dc;
+                    if (!inBoard(tr, tc)) continue;
+                    if (b[r + lr][c + lc]) continue; // 蹩馬腿
+                    add(tr, tc);
+                }
+                break;
+            }
+            case 'R': {
+                for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+                    let tr = r + dr, tc = c + dc;
+                    while (inBoard(tr, tc)) {
+                        if (!b[tr][tc]) { moves.push([tr, tc]); }
+                        else {
+                            if (b[tr][tc].c !== p.c) moves.push([tr, tc]);
+                            break;
+                        }
+                        tr += dr; tc += dc;
+                    }
+                }
+                break;
+            }
+            case 'C': {
+                for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+                    let tr = r + dr, tc = c + dc;
+                    let jumped = false;
+                    while (inBoard(tr, tc)) {
+                        if (!jumped) {
+                            if (!b[tr][tc]) moves.push([tr, tc]);
+                            else jumped = true; // 炮架
+                        } else {
+                            if (b[tr][tc]) {
+                                if (b[tr][tc].c !== p.c) moves.push([tr, tc]);
+                                break;
+                            }
+                        }
+                        tr += dr; tc += dc;
+                    }
+                }
+                break;
+            }
+            case 'P': {
+                const fwd = p.c === RED ? -1 : 1;
+                add(r + fwd, c);
+                if (crossedRiver(p.c, r)) {
+                    add(r, c - 1);
+                    add(r, c + 1);
+                }
+                break;
+            }
+        }
+        return moves;
+    }
+
+    function findKing(b, color) {
+        for (let r = 0; r < ROWS; r++)
+            for (let c = 0; c < COLS; c++)
+                if (b[r][c] && b[r][c].t === 'K' && b[r][c].c === color) return [r, c];
+        return null;
+    }
+
+    // Is `color`'s king attacked on board b?
+    function inCheck(b, color) {
+        const k = findKing(b, color);
+        if (!k) return true;
+        const opp = opponent(color);
+        for (let r = 0; r < ROWS; r++)
+            for (let c = 0; c < COLS; c++) {
+                const p = b[r][c];
+                if (p && p.c === opp) {
+                    for (const [tr, tc] of pseudoMoves(b, r, c))
+                        if (tr === k[0] && tc === k[1]) return true;
+                }
+            }
+        return false;
+    }
+
+    function applyMoveOn(b, m) {
+        const nb = cloneBoard(b);
+        nb[m.tr][m.tc] = nb[m.fr][m.fc];
+        nb[m.fr][m.fc] = null;
+        return nb;
+    }
+
+    // Fully legal moves for a piece (filters moves leaving own king in check)
+    function legalMoves(b, r, c) {
+        const p = b[r][c];
+        if (!p) return [];
+        return pseudoMoves(b, r, c)
+            .map(([tr, tc]) => ({ fr: r, fc: c, tr, tc }))
+            .filter(m => !inCheck(applyMoveOn(b, m), p.c));
+    }
+
+    function allLegalMoves(b, color) {
+        const out = [];
+        for (let r = 0; r < ROWS; r++)
+            for (let c = 0; c < COLS; c++)
+                if (b[r][c] && b[r][c].c === color)
+                    out.push(...legalMoves(b, r, c));
+        return out;
+    }
+
+    /* ---------- 中文記譜（簡化標準記譜法） ---------- */
+    const CN_NUM = { r: ['一','二','三','四','五','六','七','八','九'],
+                     b: ['1','2','3','4','5','6','7','8','9'] };
+    function colLabel(color, col) {
+        // 紅方由右至左 一..九（列 8 為一路），黑方由左至右 1..9（列 0 為 1 路）
+        return CN_NUM[color][color === RED ? COLS - 1 - col : col];
+    }
+    function moveNotation(b, m) {
+        const p = b[m.fr][m.fc];
+        const name = NAMES[p.c][p.t];
+        const dir = (p.c === RED ? m.tr < m.fr : m.tr > m.fr) ? '進'
+                  : (m.tr === m.fr ? '平' : '退');
+        let text;
+        if (['R','H','C','P'].includes(p.t) && m.tr !== m.fr) {
+            text = name + colLabel(p.c, m.fc) + dir + Math.abs(m.tr - m.fr);
+        } else if (['K','A','E'].includes(p.t)) {
+            text = name + colLabel(p.c, m.fc) + dir + colLabel(p.c, m.tc);
+        } else { // 平
+            text = name + colLabel(p.c, m.fc) + '平' + colLabel(p.c, m.tc);
+        }
+        return text;
+    }
+
+    /* ---------- 遊戲狀態（單一走法樹） ---------- */
+    // history: array of { move, boardAfter, notation }
+    // pointer: index of current position; history[0..pointer-1] applied.
+    // 悔棋後走新着法 → history.length = pointer，截斷未來分支（單一變化樹）。
+    const game = {
+        board: initialBoard(),
+        turn: RED,
+        history: [],
+        pointer: 0,
+        selected: null,   // [r,c]
+        legalForSelected: [],
+        flipped: false,
+        gameOver: null    // 'r' | 'b' | 'draw-stalemate'
+    };
+
+    function doMove(m) {
+        const notation = moveNotation(game.board, m);
+        // 截斷未來分支：保持單一走法樹
+        game.history.length = game.pointer;
+        game.board = applyMoveOn(game.board, m);
+        game.history.push({ move: m, boardAfter: cloneBoard(game.board), notation });
+        game.pointer++;
+        game.turn = opponent(game.turn);
+        game.selected = null;
+        game.legalForSelected = [];
+        updateGameOver();
+        render();
+    }
+
+    function undo() {
+        if (game.pointer === 0) return;
+        game.pointer--;
+        game.board = game.pointer === 0 ? initialBoard() : cloneBoard(game.history[game.pointer - 1].boardAfter);
+        game.turn = game.pointer % 2 === 0 ? RED : BLACK;
+        game.selected = null;
+        game.legalForSelected = [];
+        game.gameOver = null;
+        render();
+    }
+
+    function redo() {
+        if (game.pointer >= game.history.length) return;
+        game.pointer++;
+        game.board = cloneBoard(game.history[game.pointer - 1].boardAfter);
+        game.turn = game.pointer % 2 === 0 ? RED : BLACK;
+        game.selected = null;
+        game.legalForSelected = [];
+        updateGameOver();
+        render();
+    }
+
+    function jumpTo(pointer) {
+        if (pointer < 0 || pointer > game.history.length || pointer === game.pointer) return;
+        if (pointer < game.pointer) {
+            while (game.pointer > pointer) {
+                game.pointer--;
+            }
+            game.board = game.pointer === 0 ? initialBoard() : cloneBoard(game.history[game.pointer - 1].boardAfter);
+            game.gameOver = null;
+        } else {
+            while (game.pointer < pointer) {
+                game.pointer++;
+            }
+            game.board = cloneBoard(game.history[game.pointer - 1].boardAfter);
+            updateGameOver();
+        }
+        game.turn = game.pointer % 2 === 0 ? RED : BLACK;
+        game.selected = null;
+        game.legalForSelected = [];
+        render();
+    }
+
+    function newGame() {
+        game.board = initialBoard();
+        game.turn = RED;
+        game.history = [];
+        game.pointer = 0;
+        game.selected = null;
+        game.legalForSelected = [];
+        game.gameOver = null;
+        render();
+    }
+
+    function updateGameOver() {
+        const moves = allLegalMoves(game.board, game.turn);
+        if (moves.length === 0) {
+            // 無合法着法：若被將軍則將死，否則困斃（中國象棋規則困斃亦判負）
+            game.gameOver = opponent(game.turn);
+        } else {
+            game.gameOver = null;
+        }
+    }
+
+    /* ---------- 繪製 ---------- */
+    const canvas = document.getElementById('board');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    const M = 40;                                  // margin
+    const CELL = (W - 2 * M) / (COLS - 1);         // 57.5
+    const PIECE_R = CELL * 0.44;
+
+    function toXY(r, c) {
+        const rr = game.flipped ? ROWS - 1 - r : r;
+        const cc = game.flipped ? COLS - 1 - c : c;
+        return [M + cc * CELL, M + rr * CELL];
+    }
+    function toRC(x, y) {
+        const c = Math.round((x - M) / CELL);
+        const r = Math.round((y - M) / CELL);
+        if (!inBoard(r, c)) return null;
+        return game.flipped ? [ROWS - 1 - r, COLS - 1 - c] : [r, c];
+    }
+
+    function drawStarPoint(x, y) {
+        const g = 5, l = 11;
+        ctx.beginPath();
+        const dirs = [];
+        if (x > M) dirs.push([-1, 0]);
+        if (x < W - M) dirs.push([1, 0]);
+        for (const [sx] of dirs) {
+            for (const sy of [-1, 1]) {
+                ctx.moveTo(x + sx * g, y + sy * g);
+                ctx.lineTo(x + sx * g, y + sy * (g + l));
+                ctx.moveTo(x + sx * g, y + sy * g);
+                ctx.lineTo(x + sx * (g + l), y + sy * g);
+            }
+        }
+        ctx.stroke();
+    }
+
+    function drawBoard() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--board-bg') || '#f5d9a8';
+        ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--board-line') || '#8b5a2b';
+        ctx.lineWidth = 1.4;
+
+        // 橫線
+        for (let r = 0; r < ROWS; r++) {
+            ctx.beginPath();
+            ctx.moveTo(M, M + r * CELL);
+            ctx.lineTo(W - M, M + r * CELL);
+            ctx.stroke();
+        }
+        // 直線（河界斷開）
+        for (let c = 0; c < COLS; c++) {
+            const x = M + c * CELL;
+            ctx.beginPath();
+            if (c === 0 || c === COLS - 1) {
+                ctx.moveTo(x, M);
+                ctx.lineTo(x, H - M);
+            } else {
+                ctx.moveTo(x, M); ctx.lineTo(x, M + 4 * CELL);
+                ctx.moveTo(x, M + 5 * CELL); ctx.lineTo(x, H - M);
+            }
+            ctx.stroke();
+        }
+        // 外框加粗
+        ctx.lineWidth = 3;
+        ctx.strokeRect(M - 4, M - 4, (COLS - 1) * CELL + 8, (ROWS - 1) * CELL + 8);
+        ctx.lineWidth = 1.4;
+
+        // 九宮斜線
+        const palace = (topRow) => {
+            ctx.beginPath();
+            ctx.moveTo(M + 3 * CELL, M + topRow * CELL);
+            ctx.lineTo(M + 5 * CELL, M + (topRow + 2) * CELL);
+            ctx.moveTo(M + 5 * CELL, M + topRow * CELL);
+            ctx.lineTo(M + 3 * CELL, M + (topRow + 2) * CELL);
+            ctx.stroke();
+        };
+        palace(0); palace(7);
+
+        // 炮位、兵位標記
+        const starRC = [[2,1],[2,7],[7,1],[7,7],[3,0],[3,2],[3,4],[3,6],[3,8],[6,0],[6,2],[6,4],[6,6],[6,8]];
+        for (const [r, c] of starRC) {
+            const [x, y] = toXY(r, c);
+            drawStarPoint(x, y);
+        }
+
+        // 楚河漢界
+        ctx.save();
+        ctx.font = `600 ${CELL * 0.42}px "Noto Serif SC", serif`;
+        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--board-line') || '#8b5a2b';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const midY = M + 4.5 * CELL;
+        const labels = game.flipped ? ['漢 界', '楚 河'] : ['楚 河', '漢 界'];
+        ctx.fillText(labels[0], M + 2 * CELL, midY);
+        ctx.fillText(labels[1], M + 6 * CELL, midY);
+        ctx.restore();
+    }
+
+    function drawPieces() {
+        for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+                const p = game.board[r][c];
+                if (!p) continue;
+                const [x, y] = toXY(r, c);
+
+                // 選中光圈
+                if (game.selected && game.selected[0] === r && game.selected[1] === c) {
+                    ctx.beginPath();
+                    ctx.arc(x, y, PIECE_R + 5, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(46, 204, 113, .45)';
+                    ctx.fill();
+                }
+
+                // 棋子底
+                ctx.beginPath();
+                ctx.arc(x, y, PIECE_R, 0, Math.PI * 2);
+                ctx.fillStyle = '#fdf3dd';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = p.c === RED ? '#c0392b' : '#222';
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(x, y, PIECE_R - 3.5, 0, Math.PI * 2);
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                // 字
+                ctx.font = `900 ${PIECE_R * 1.05}px "Noto Serif SC", serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = p.c === RED ? '#c0392b' : '#1a1a1a';
+                ctx.fillText(NAMES[p.c][p.t], x, y + 1);
+            }
+        }
+
+        // 合法着法提示
+        for (const m of game.legalForSelected) {
+            const [x, y] = toXY(m.tr, m.tc);
+            ctx.beginPath();
+            if (game.board[m.tr][m.tc]) {
+                ctx.arc(x, y, PIECE_R + 3, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(46, 204, 113, .9)';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+            } else {
+                ctx.arc(x, y, 7, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(46, 204, 113, .8)';
+                ctx.fill();
+            }
+        }
+    }
+
+    /* ---------- 狀態欄 / 棋譜 / 按鈕 ---------- */
+    const statusEl = document.getElementById('status');
+    const movesEl = document.getElementById('moves');
+    const btnUndo = document.getElementById('btnUndo');
+    const btnRedo = document.getElementById('btnRedo');
+
+    function renderStatus() {
+        statusEl.className = 'status';
+        if (game.gameOver) {
+            statusEl.classList.add('win');
+            statusEl.textContent = (game.gameOver === RED ? '紅方勝！' : '黑方勝！') +
+                (inCheck(game.board, opponent(game.gameOver)) ? '（將死）' : '（困斃）');
+            return;
+        }
+        const checked = inCheck(game.board, game.turn);
+        if (game.turn === RED) {
+            statusEl.classList.add('red');
+            statusEl.textContent = '紅方行棋' + (checked ? ' · 將軍！' : '');
+        } else {
+            statusEl.classList.add('black');
+            statusEl.textContent = '黑方行棋' + (checked ? ' · 將軍！' : '');
+        }
+    }
+
+    function renderMoves() {
+        let html = '<table>';
+        for (let i = 0; i < game.history.length; i += 2) {
+            const redMv = game.history[i];
+            const blackMv = game.history[i + 1];
+            const future = i >= game.pointer ? ' class="future"' : '';
+            html += `<tr${future}><td class="move-num">${i / 2 + 1}.</td>`;
+            html += `<td class="mv${game.pointer === i + 1 ? ' current' : ''}" data-p="${i + 1}">${redMv.notation}</td>`;
+            html += blackMv
+                ? `<td class="mv${game.pointer === i + 2 ? ' current' : ''}" data-p="${i + 2}">${blackMv.notation}</td>`
+                : '<td></td>';
+            html += '</tr>';
+        }
+        html += '</table>';
+        movesEl.innerHTML = html;
+        movesEl.querySelectorAll('td.mv').forEach(td => {
+            td.addEventListener('click', () => jumpTo(parseInt(td.dataset.p, 10)));
+        });
+        const cur = movesEl.querySelector('.current');
+        if (cur) cur.scrollIntoView({ block: 'nearest' });
+    }
+
+    function render() {
+        drawBoard();
+        drawPieces();
+        renderStatus();
+        renderMoves();
+        btnUndo.disabled = game.pointer === 0;
+        btnRedo.disabled = game.pointer >= game.history.length;
+    }
+
+    /* ---------- 輸入 ---------- */
+    canvas.addEventListener('click', e => {
+        if (game.gameOver) return;
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const x = (e.clientX - rect.left) * scaleX;
+        const y = (e.clientY - rect.top) * scaleY;
+        const rc = toRC(x, y);
+        if (!rc) return;
+        const [r, c] = rc;
+
+        // 先判斷是否點在已選棋子的合法着點上
+        if (game.selected) {
+            const m = game.legalForSelected.find(m => m.tr === r && m.tc === c);
+            if (m) { doMove(m); return; }
+        }
+
+        const p = game.board[r][c];
+        if (p && p.c === game.turn) {
+            game.selected = [r, c];
+            game.legalForSelected = legalMoves(game.board, r, c);
+        } else {
+            game.selected = null;
+            game.legalForSelected = [];
+        }
+        render();
+    });
+
+    btnUndo.addEventListener('click', undo);
+    btnRedo.addEventListener('click', redo);
+    document.getElementById('btnNew').addEventListener('click', () => {
+        if (game.history.length === 0 || confirm('確定重新開局？目前棋譜將被清除。')) newGame();
+    });
+    document.getElementById('btnFlip').addEventListener('click', () => {
+        game.flipped = !game.flipped;
+        render();
+    });
+
+    document.addEventListener('keydown', e => {
+        if (e.key === 'ArrowLeft') undo();
+        else if (e.key === 'ArrowRight') redo();
+    });
+
+    render();
+    // 等書法字體載入後重繪，避免棋子字先以後備字體顯示
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => render());
+    }
+    </script>
+</body>
+</html>

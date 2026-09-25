@@ -17,4 +17,10 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://otischan.dev/"/>
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://otischan.dev/ChanWaiHong.html"/>
   </url>
+  <url>
+    <loc>https://otischan.dev/ChineseChess.html</loc>
+    <lastmod>2026-09-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
 </urlset>
