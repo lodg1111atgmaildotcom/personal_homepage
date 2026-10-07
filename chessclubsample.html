@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>荃灣象棋會 | Tsuen Wan Chess Club</title>
+<meta name="description" content="荃灣象棋會 - 弘揚國粹，推動中國象棋文化，促進區內棋藝交流。地址：荃灣青山道189號百萬行大廈七字樓">
+<style>
+  :root{
+    --red:#b01f24;
+    --red-dark:#8a1519;
+    --black:#1a1a1a;
+    --grey:#555;
+    --light:#f7f4ef;
+    --white:#ffffff;
+    --border:#e5e0d8;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    font-family:"Noto Sans TC","Microsoft JhengHei","PingFang HK",sans-serif;
+    background:var(--light);
+    color:var(--black);
+    line-height:1.7;
+  }
+  a{color:var(--red);text-decoration:none;}
+  a:hover{text-decoration:underline;}
+  img{max-width:100%;display:block;}
+
+  /* ===== Header / Hero ===== */
+  header{
+    background:linear-gradient(135deg,var(--black) 0%,#2d2d2d 60%,var(--red-dark) 100%);
+    color:var(--white);
+    text-align:center;
+    padding:3rem 1rem 2.5rem;
+    position:relative;
+    overflow:hidden;
+  }
+  header::after{
+    content:"棋";
+    position:absolute;
+    right:-1rem;bottom:-3rem;
+    font-size:12rem;
+    font-family:"Kaiti TC","STKaiti",serif;
+    color:rgba(255,255,255,.06);
+    pointer-events:none;
+  }
+  .club-logo{
+    width:92px;height:92px;
+    margin:0 auto 1rem;
+    border-radius:50%;
+    background:var(--white);
+    border:4px solid var(--red);
+    display:flex;align-items:center;justify-content:center;
+    font-family:"Kaiti TC","STKaiti",serif;
+    font-size:2.6rem;color:var(--red);
+    font-weight:bold;
+  }
+  header h1{font-size:2rem;letter-spacing:.15em;}
+  header .en-name{font-size:.9rem;opacity:.75;letter-spacing:.2em;text-transform:uppercase;margin-top:.25rem;}
+  header .tagline{margin-top:.8rem;font-size:.95rem;opacity:.9;}
+
+  /* ===== Nav ===== */
+  nav{
+    background:var(--red);
+    position:sticky;top:0;z-index:100;
+    box-shadow:0 2px 8px rgba(0,0,0,.25);
+  }
+  nav ul{
+    list-style:none;
+    display:flex;flex-wrap:wrap;justify-content:center;
+    max-width:900px;margin:0 auto;
+  }
+  nav a{
+    display:block;
+    color:var(--white);
+    padding:.75rem 1.1rem;
+    font-size:.95rem;
+    letter-spacing:.05em;
+  }
+  nav a:hover{background:var(--red-dark);text-decoration:none;}
+
+  /* ===== Layout ===== */
+  main{max-width:900px;margin:0 auto;padding:1rem 1rem 3rem;}
+  section{
+    background:var(--white);
+    border:1px solid var(--border);
+    border-top:4px solid var(--red);
+    border-radius:8px;
+    padding:1.5rem 1.25rem;
+    margin-top:1.5rem;
+  }
+  section h2{
+    font-size:1.35rem;
+    color:var(--red);
+    border-bottom:2px solid var(--border);
+    padding-bottom:.5rem;
+    margin-bottom:1rem;
+    letter-spacing:.08em;
+  }
+  section h2::before{content:"◈ ";color:var(--black);}
+  section h3{font-size:1.1rem;margin:1.2rem 0 .4rem;color:var(--black);}
+
+  /* ===== About ===== */
+  .about-grid{display:grid;gap:1.25rem;grid-template-columns:1fr;}
+  @media(min-width:640px){.about-grid{grid-template-columns:2fr 1fr;}}
+  .info-list{list-style:none;}
+  .info-list li{
+    padding:.6rem 0;border-bottom:1px dashed var(--border);
+    display:flex;gap:.6rem;align-items:flex-start;
+  }
+  .info-list li:last-child{border-bottom:none;}
+  .info-list .label{
+    flex:0 0 auto;
+    background:var(--black);color:var(--white);
+    font-size:.75rem;padding:.1rem .55rem;border-radius:4px;
+    margin-top:.2rem;white-space:nowrap;
+  }
+
+  /* ===== Placeholder images ===== */
+  .placeholder{
+    background:repeating-linear-gradient(45deg,#eee,#eee 12px,#e2ddd4 12px,#e2ddd4 24px);
+    border:2px dashed var(--red);
+    border-radius:6px;
+    min-height:180px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    color:var(--grey);font-size:.85rem;text-align:center;padding:1rem;
+  }
+  .placeholder .icon{font-size:2rem;margin-bottom:.3rem;}
+
+  /* ===== Events ===== */
+  .event-card{
+    border:1px solid var(--border);
+    border-left:5px solid var(--red);
+    border-radius:6px;
+    padding:1rem;margin-bottom:1rem;
+    background:#fffdfb;
+  }
+  .event-card .date{
+    display:inline-block;
+    background:var(--red);color:var(--white);
+    font-size:.78rem;padding:.15rem .7rem;border-radius:20px;
+    margin-bottom:.5rem;
+  }
+  .event-card h3{margin:.2rem 0 .5rem;color:var(--red-dark);}
+  .event-card ul{margin-left:1.3rem;font-size:.92rem;}
+  .event-card ul li{margin:.25rem 0;}
+  .badge{
+    display:inline-block;background:var(--black);color:#fff;
+    font-size:.72rem;padding:.05rem .5rem;border-radius:3px;margin-left:.4rem;
+    vertical-align:middle;
+  }
+
+  /* ===== Gallery ===== */
+  .gallery{display:grid;gap:.75rem;grid-template-columns:repeat(2,1fr);}
+  @media(min-width:640px){.gallery{grid-template-columns:repeat(4,1fr);}}
+  .gallery .placeholder{min-height:110px;}
+
+  /* ===== Join ===== */
+  .join-box{
+    text-align:center;
+    background:var(--black);color:var(--white);
+    border-radius:8px;padding:1.75rem 1.25rem;
+  }
+  .join-box p{opacity:.85;margin-bottom:1rem;font-size:.95rem;}
+  .btn{
+    display:inline-block;
+    background:var(--red);color:var(--white);
+    padding:.7rem 2rem;border-radius:30px;
+    font-weight:bold;letter-spacing:.1em;
+    transition:background .2s,transform .2s;
+  }
+  .btn:hover{background:var(--red-dark);text-decoration:none;transform:translateY(-2px);}
+  .btn.outline{background:transparent;border:2px solid var(--white);margin-left:.5rem;}
+  .btn.outline:hover{background:rgba(255,255,255,.12);}
+
+  /* ===== Footer ===== */
+  footer{
+    background:var(--black);color:#aaa;
+    text-align:center;font-size:.82rem;
+    padding:1.5rem 1rem;margin-top:2rem;
+  }
+  footer a{color:#ddd;}
+</style>
+</head>
+<body>
+
+<header>
+  <!-- Placeholder: 可換成會徽圖片 <img src="logo.png" alt="荃灣象棋會會徽"> -->
+  <div class="club-logo">象</div>
+  <h1>荃灣象棋會</h1>
+  <div class="en-name">Tsuen Wan Chess Club</div>
+  <p class="tagline">弘揚國粹 · 推動中國象棋文化 · 促進區內棋藝交流</p>
+</header>
+
+<nav>
+  <ul>
+    <li><a href="#about">關於我們</a></li>
+    <li><a href="#events">活動賽事</a></li>
+    <li><a href="#gallery">相片</a></li>
+    <li><a href="#join">入會申請</a></li>
+    <li><a href="#contact">聯絡我們</a></li>
+  </ul>
+</nav>
+
+<main>
+
+  <!-- ================= 關於我們 ================= -->
+  <section id="about">
+    <h2>關於我們</h2>
+    <div class="about-grid">
+      <div>
+        <p>荃灣象棋會致力於社區推廣中國象棋，定期舉辦比賽及棋藝交流活動，歡迎各年齡層棋友參加。本會曾協辦「荃灣各界慶祝中華人民共和國成立75周年活動 — 國慶盃中國象棋賽」等大型賽事。</p>
+        <ul class="info-list" style="margin-top:1rem;">
+          <li><span class="label">地址</span><span>香港荃灣青山道189號百萬行大廈七字樓</span></li>
+          <li><span class="label">電郵</span><span><a href="mailto:twcca123@gmail.com">twcca123@gmail.com</a></span></li>
+          <li><span class="label">Facebook</span><span><a href="https://www.facebook.com/profile.php?id=61560495651765" target="_blank" rel="noopener">荃灣象棋會活動資訊</a></span></li>
+        </ul>
+      </div>
+      <!-- Placeholder: 會所相片 -->
+      <div class="placeholder">
+        <span class="icon">📷</span>
+        會所相片<br>（Placeholder）
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 活動賽事 ================= -->
+  <section id="events">
+    <h2>活動賽事</h2>
+
+    <article class="event-card">
+      <span class="date">2025年10月1日</span><span class="badge">最新</span>
+      <h3>國慶盃中國象棋賽 2025</h3>
+      <p>一年一度國慶盃賽事，詳情請留意本會 Facebook 專頁公佈。</p>
+      <!-- Placeholder: 活動海報 -->
+      <div class="placeholder" style="margin-top:.75rem;">
+        <span class="icon">🖼️</span>
+        2025 賽事海報／相片（Placeholder）
+      </div>
+    </article>
+
+    <article class="event-card">
+      <span class="date">2024年10月1日</span>
+      <h3>國慶盃中國象棋賽 2024</h3>
+      <p style="font-size:.9rem;color:var(--grey);">荃灣各界慶祝國慶籌委會、荃灣民政事務處、荃灣區議會 合辦；荃灣象棋會、荃灣葵青坊眾會 協辦</p>
+      <ul>
+        <li><strong>宗旨：</strong>慶祝中華人民共和國成立75周年，弘揚國粹，推動中國象棋文化，促進區內棋藝交流</li>
+        <li><strong>日期：</strong>2024年10月1日（星期二）</li>
+        <li><strong>時間：</strong>9:30 至 18:00（參賽者上午9:15現場報到）</li>
+        <li><strong>地點：</strong>荃灣大會堂展覽館</li>
+        <li><strong>組別：</strong>公開組（年齡不限）、青年組（2003年1月1日或以後出生）、兒童組（2013年1月1日或以後出生），每組名額30人</li>
+        <li><strong>賽制：</strong>積分循環制，勝2分、和1分</li>
+        <li><strong>獎項：</strong>各組設冠、亞、季、殿軍（獎盃乙座）及八名優異獎（獎狀乙張）</li>
+        <li><strong>費用：</strong>免費</li>
+        <li><strong>報名：</strong>9月28日前掃瞄二維碼網上報名，額滿即止</li>
+        <li><strong>查詢：</strong>荃灣青山道189號百萬行七字樓，或電郵 <a href="mailto:twcca123@gmail.com">twcca123@gmail.com</a></li>
+      </ul>
+      <!-- Placeholder: 2024 賽事花絮 -->
+      <div class="placeholder" style="margin-top:.75rem;">
+        <span class="icon">🖼️</span>
+        2024 賽事花絮相片（Placeholder）
+      </div>
+    </article>
+  </section>
+
+  <!-- ================= 相片 ================= -->
+  <section id="gallery">
+    <h2>相片</h2>
+    <div class="gallery">
+      <div class="placeholder"><span class="icon">📷</span>相片 1</div>
+      <div class="placeholder"><span class="icon">📷</span>相片 2</div>
+      <div class="placeholder"><span class="icon">📷</span>相片 3</div>
+      <div class="placeholder"><span class="icon">📷</span>相片 4</div>
+    </div>
+    <p style="margin-top:.8rem;font-size:.88rem;color:var(--grey);">
+      更多相片請瀏覽本會 <a href="https://www.facebook.com/profile.php?id=61560495651765&sk=photos" target="_blank" rel="noopener">Facebook 相片專頁</a>。
+    </p>
+  </section>
+
+  <!-- ================= 入會申請 ================= -->
+  <section id="join">
+    <h2>入會申請</h2>
+    <div class="join-box">
+      <h3 style="color:#fff;margin-top:0;">歡迎加入荃灣象棋會</h3>
+      <p>有興趣成為會員的棋友，請填寫網上入會申請書，我們會盡快與你聯絡。</p>
+      <a class="btn" href="https://forms.office.com/r/MjtFDY3eJc" target="_blank" rel="noopener">填寫入會申請書</a>
+    </div>
+  </section>
+
+  <!-- ================= 聯絡我們 ================= -->
+  <section id="contact">
+    <h2>聯絡我們</h2>
+    <ul class="info-list">
+      <li><span class="label">地址</span><span>荃灣青山道189號百萬行大廈七字樓</span></li>
+      <li><span class="label">電郵</span><span><a href="mailto:twcca123@gmail.com">twcca123@gmail.com</a></span></li>
+      <li><span class="label">留言</span><span>可於 Facebook「荃灣象棋會活動資訊」專頁留言查詢，比賽名單亦會於專頁更新。</span></li>
+    </ul>
+    <!-- Placeholder: Google Map 嵌入
+    <iframe src="https://www.google.com/maps?q=青山道189號百萬行大廈&output=embed" ...></iframe>
+    -->
+    <div class="placeholder" style="margin-top:1rem;">
+      <span class="icon">🗺️</span>
+      地圖（Placeholder — 可嵌入 Google Map）
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <p>© 2026 荃灣象棋會 Tsuen Wan Chess Club · <a href="mailto:twcca123@gmail.com">twcca123@gmail.com</a></p>
+</footer>
+
+</body>
+</html>
